@@ -15,6 +15,7 @@ export const auth = betterAuth({
       generateId: () => crypto.randomUUID(),
     }
   },
+  secret: serverEnv.BETTER_AUTH_SECRET,
   socialProviders: {
     github: {
       clientId: serverEnv.GITHUB_CLIENT_ID,
