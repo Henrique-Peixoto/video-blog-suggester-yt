@@ -1,0 +1,2 @@
+1. Start out organizing the folder structure yourself and framework/lib configs. The AI will probably not do it in
+a way you would espect or it might misconfigure something if it's using a very recent version of a framework/lib. 
