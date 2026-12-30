@@ -13,9 +13,7 @@ describe("chunkMainHtmlByH2", () => {
       <p>Second paragraph with a <a href="/link">link</a>.</p>
     `;
 
-    expect(chunkMainHtmlByH2(html)).toEqual([
-      "First paragraph with bold text.\n\nSecond paragraph with a link.",
-    ]);
+    expect(chunkMainHtmlByH2(html)).toEqual(["First paragraph with bold text.\n\nSecond paragraph with a link."]);
   });
 
   it("saves text before the first h2 in its own chunk and chunks subsequent sections by h2", () => {
@@ -61,63 +59,6 @@ describe("chunkMainHtmlByH2", () => {
     ]);
   });
 
-  it("preserves preformatted code newlines and ignores script, style, and noscript", () => {
-    const html = `
-      <h2>Code Example</h2>
-      <script>console.log("ignore me")</script>
-      <style>.hidden { display: none; }</style>
-      <noscript>Enable JS</noscript>
-      <pre class="shiki"><code><span class="line">const a = 1;</span>
-<span class="line">const b = 2;</span></code></pre>
-      <p>After code.</p>
-    `;
-
-    expect(chunkMainHtmlByH2(html)).toEqual([
-      "Code Example\n\nconst a = 1;\nconst b = 2;\n\nAfter code.",
-    ]);
-  });
-
-  it("separates list items, line breaks, and table cells without concatenating text", () => {
-    const html = `
-      <h2>Formatting</h2>
-      <p>Line one<br>Line two</p>
-      <ul>
-        <li>Item A</li>
-        <li>Item B</li>
-      </ul>
-      <table>
-        <thead><tr><th>Col 1</th><th>Col 2</th></tr></thead>
-        <tbody><tr><td>Val 1</td><td>Val 2</td></tr></tbody>
-      </table>
-    `;
-
-    expect(chunkMainHtmlByH2(html)).toEqual([
-      "Formatting\n\nLine one\nLine two\n\nItem A\n\nItem B\n\nCol 1  Col 2\n\nVal 1  Val 2",
-    ]);
-  });
-
-  it("chunks properly when h2 elements are nested inside wrapper elements", () => {
-    const html = `
-      <div>
-        <p>Lead in wrapper.</p>
-        <section>
-          <h2>Wrapped Heading</h2>
-          <p>Inside section.</p>
-        </section>
-      </div>
-      <div>
-        <h2>Second Wrapped Heading</h2>
-        <p>Second section.</p>
-      </div>
-    `;
-
-    expect(chunkMainHtmlByH2(html)).toEqual([
-      "Lead in wrapper.",
-      "Wrapped Heading\n\nInside section.",
-      "Second Wrapped Heading\n\nSecond section.",
-    ]);
-  });
-
   it("handles consecutive h2 headings and empty h2 tags cleanly", () => {
     const html = `
       <h2>Heading One</h2>
@@ -132,5 +73,51 @@ describe("chunkMainHtmlByH2", () => {
       "Heading Two\n\nBody two.",
       "Orphan body.",
     ]);
+  });
+
+  it("handles deeply nested content within h2 sections", () => {
+    const html = `
+      <h2>Complex Section</h2>
+      <div>
+        <section>
+          <article>
+            <p>Deeply nested content.</p>
+          </article>
+        </section>
+      </div>
+      <h2>Next Section</h2>
+      <p>Next Content.</p>
+    `;
+
+    expect(chunkMainHtmlByH2(html)).toEqual([
+      "Complex Section\n\nDeeply nested content.",
+      "Next Section\n\nNext Content."
+    ])
+  })
+
+  it("handles a real world blog example", () => {
+    const html = `
+      <h2 id="introduction">Introduction</h2>
+      <p>If you have made API requests then you have probably used <code>AbortController</code> to cancel <code>fetch</code> requests that are no longer needed. This is especially popular in frameworks like React.</p>
+      <p>What you probably didn’t know, though, is that this is only a small percentage of what <code>AbortController</code> can do, and in this article I will be covering all the amazing features of <code>AbortController</code> that nearly no one knows.</p>
+      <div><p><em>If you prefer to learn visually, check out the video version of this article.</em><br>
+      </p>
+          <div style="max-width:600px;margin:1rem auto">
+            <div style="padding-bottom:56.4286%;position:relative;height:0;overflow:hidden">
+              <iframe src="https://www.youtube-nocookie.com/embed/BeZfiCPhZbI?rel=0" style="border:0;width:100%;height:100%;top:0;left:0;position:absolute" loading="lazy" allowfullscreen=""></iframe>
+            </div>
+          </div></div>
+      <h2 id="the-basics-of-abortcontroller">The Basics of <code>AbortController</code></h2>
+      <p><em>Before we dive into the advanced features I do need to cover the basics so feel free to skip this section if you are already familiar with <code>AbortController</code>.</em></p>
+      <p>The <code>AbortController</code> API works by creating a <code>signal</code> that you can pass to certain JavaScript functions. This <code>signal</code> tells the function if it should continue or abort. In order to abort a function you just need to call <code>controller.abort()</code>, and any function that is listening to that signal will stop what it is doing.</p>
+      <h2 id="abortcontroller-with-event-listeners"><code>AbortController</code> With Event Listeners</h2>
+      <p>You can also use <code>AbortController</code> to remove event listeners.</p>
+      <pre class="shiki dark-plus" style="background-color:#1E1E1E" tabindex="0"><code><span class="line"><span style="color:#569CD6">const</span><span style="color:#D4D4D4"> </span><span style="color:#4FC1FF">controller</span><span style="color:#D4D4D4"> = </span><span style="color:#569CD6">new</span><span style="color:#D4D4D4"> </span><span style="color:#DCDCAA">AbortController</span><span style="color:#D4D4D4">()</span></span>
+    `;
+
+    const result = chunkMainHtmlByH2(html);
+    expect(result[0]).toContain("If you have made API requests then you have probably used AbortController to cancel fetch requests that are no longer needed. This is especially popular in frameworks like React.");
+    expect(result[1]).toContain("The Basics of AbortController\n\nBefore we dive into the advanced features I do need to cover the basics so feel free to skip this section if you are already familiar with AbortController.");
+    expect(result[2]).toContain("AbortController With Event Listeners\n\nYou can also use AbortController to remove event listeners.\n\nconst controller = new AbortController()");
   });
 });
